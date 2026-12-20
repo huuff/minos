@@ -10,3 +10,6 @@ minos.rar
 
 # Contact sheets written by the sprite tools for checking by eye
 assets/preview/
+
+# Rust build output
+target/
