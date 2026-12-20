@@ -1,0 +1,12 @@
+# Build output (just build)
+dist/
+
+# Python
+__pycache__/
+*.pyc
+
+# Raw sound recordings, kept locally only. tools/sounds.py turns them into assets/sounds/.
+minos.rar
+
+# Contact sheets written by the sprite tools for checking by eye
+assets/preview/
