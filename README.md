@@ -1,11 +1,13 @@
 # Minos
 
-A small browser game. Theseus enters a dark labyrinth trailing Ariadne's thread, finds the
-minotaur in the room at its centre, and has to get back out with the key.
+A small game. Theseus enters a dark labyrinth trailing Ariadne's thread, finds the minotaur in
+the room at its centre, and has to get back out with the key.
 
 The minotaur charges like a bull. If he runs over the thread he trips and drops to one knee,
 which is the only time the sword hurts him. Three hits kill him (five in Hero mode); he then
 drops a key, which opens the padlock on the gate.
+
+It is written in Rust with [Bevy](https://bevy.org) and builds for Linux, Windows and Android.
 
 ## Controls
 
@@ -16,12 +18,47 @@ drops a key, which opens the padlock on the gate.
 | R | New labyrinth, after winning or dying |
 | Esc | Back to the menu |
 
-## Running
+On a touch screen: drag on the left half to walk, tap the right half to thrust, tap after
+winning or dying for a new labyrinth. The MENU button, or the phone's back button, goes back to
+the menu.
 
-No build step is needed. Serve the folder and open it:
+## Running and building
+
+Everything needed comes from `flake.nix`, through the tasks in the `justfile`:
 
 ```sh
-just serve    # http://127.0.0.1:8000
+just run     # play it, in a window
+just test    # test the rules
+just exe     # dist/minos.exe, for Windows
+just apk     # dist/minos.apk, for Android 8 and later
 ```
 
-`just build` bundles the game, images and sounds into a single file, `dist/minos.html`.
+The drawings and sounds are built into the program, so the `.exe` and the `.apk` are each a
+single file. `just apk` downloads the Android SDK and NDK the first time, which accepts
+Google's licence for them (see `flake.nix`). The APK is signed with Android's debug key unless
+`CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD` name your own.
+
+`just stage kneel` (or `gate`, `leap`, `slain`, `dead`, `won`, `touch`) opens the game on a
+moment that is slow to play up to, to see how it is drawn.
+
+## The code
+
+| File | What it holds |
+| --- | --- |
+| `src/consts.rs` | Every setting: sizes, speeds, timings, volumes |
+| `src/game.rs` | The rules: the minotaur, Theseus, the key and the gate |
+| `src/labyrinth.rs` | Generating the labyrinth, and its walls |
+| `src/thread.rs` | The thread, wrapping round wall corners |
+| `src/sound.rs` | Which sounds there are, and how the rules ask for them |
+| `src/input.rs` | Keyboard, mouse and touch |
+| `src/view.rs` | Drawing it all |
+| `src/audio.rs` | Playing the sounds |
+| `src/assets.rs` | The files of `assets/`, built into the program |
+
+The rules don't depend on Bevy's world, so the tests run them without a window or a sound card.
+
+## The web version
+
+`game.js` and `index.html` are the original browser game, which the Rust code was ported from.
+`just serve` plays it at http://127.0.0.1:8000 and `just build` bundles it into a single file,
+`dist/minos.html`.

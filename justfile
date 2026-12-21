@@ -2,9 +2,44 @@
 
 nixpkgs := "github:NixOS/nixpkgs/nixos-unstable"
 
+# The Rust toolchain and libraries come from flake.nix: one shell for Linux and
+# Windows builds, another with the Android SDK and NDK.
+dev := "nix develop -c"
+android := "nix develop .#android -c"
+
 # List the tasks
 default:
     @just --list
+
+# Play the game (a debug build, in a window)
+run:
+    {{dev}} cargo run
+
+# Run the tests of the rules
+test:
+    {{dev}} cargo test
+
+# Stage a moment of the game to look at: gate, kneel, leap, slain, dead, won, touch
+stage moment="kneel":
+    {{dev}} cargo run --example stage -- {{moment}}
+
+# Build the Windows game: dist/minos.exe, a single file
+exe:
+    {{dev}} cargo build --release --target x86_64-pc-windows-gnu
+    mkdir -p dist
+    cp target/x86_64-pc-windows-gnu/release/minos.exe dist/minos.exe
+
+# The APK is signed with the key named by CARGO_APK_RELEASE_KEYSTORE (and
+# CARGO_APK_RELEASE_KEYSTORE_PASSWORD), or else with Android's debug key, which
+# is enough to install it on your own phone.
+
+# Build the Android game: dist/minos.apk
+apk:
+    {{android}} sh tools/apk.sh
+    mkdir -p dist
+    cp target/release/apk/minos.apk dist/minos.apk
+
+# ---- The web version (game.js) ----
 
 # Bundle index.html, game.js, the images and the sounds into one file: dist/minos.html
 build:
