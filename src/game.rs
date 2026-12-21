@@ -5,13 +5,14 @@
 //! round. Ariadne's thread runs taut from a spool at the entrance to Theseus,
 //! bending only around wall corners it wraps on. Once he is inside the
 //! labyrinth, the gate locks behind him. If the minotaur runs over the thread he
-//! trips and drops to one knee. If Theseus runs into the minotaur while he's
-//! standing, Theseus dies. Theseus faces left or right and thrusts his sword
-//! that way; it only hurts the minotaur while he's down. A hit brings him
-//! straight back to his feet, and three kill him. Wounded, he gets worse: after
-//! one hit he may leap over the thread instead of tripping, and after two he
-//! takes aim more quickly. The minotaur drops a key: carry it back along the
-//! thread to the padlock on the gate to win.
+//! trips and drops to one knee. The charge is what kills: caught by it Theseus
+//! dies, but he can brush past a minotaur who is roaming, taking aim or dazed.
+//! Theseus faces left or right and thrusts his sword that way; it only hurts
+//! the minotaur while he's down. A hit brings him straight back to his feet,
+//! and three kill him. Wounded, he gets worse: after one hit he may leap over
+//! the thread instead of tripping, and after two he takes aim more quickly. The
+//! minotaur drops a key: carry it back along the thread to the padlock on the
+//! gate to win.
 //!
 //! The game opens on a menu: the title over a drawing of the labyrinth, and the
 //! modes to pick from. Human is the game above. In Hero the labyrinth is bigger
@@ -160,8 +161,8 @@ impl Minotaur {
         Area::new(self.x + 8.0, self.y + MINOTAUR.h - 3.0, 12.0, 3.0)
     }
 
-    /// His body for the deadly touch: tighter than the sprite, so horns and
-    /// tail don't count. On one knee he's lower and wider.
+    /// His body, for running Theseus down and for the sword: tighter than the
+    /// sprite, so horns and tail don't count. On one knee he's lower and wider.
     pub fn body(&self) -> Area {
         if self.fallen <= 0.0 {
             Area::new(self.x + 8.0, self.y + 7.0, 12.0, MINOTAUR.h - 7.0)
@@ -226,8 +227,8 @@ impl Theseus {
         Area::new(x + bx, y + by, w, h)
     }
 
-    /// His body for the deadly touch: tighter than the sprite, so his sword
-    /// doesn't count.
+    /// His body, for the charge to catch: tighter than the sprite, so his
+    /// sword doesn't count.
     pub fn body(&self) -> Area {
         Area::new(self.x + 2.0, self.y + 4.0, 5.0, THESEUS.h - 4.0)
     }
@@ -420,11 +421,15 @@ impl Game {
             return;
         }
 
+        // Only a charge kills. It is one as long as he set off on this frame
+        // charging, so the frame a wall stops him on counts: Theseus with his
+        // back to that wall is run down like anyone else.
+        let charging = self.minotaur.state == State::Charge;
         self.update_minotaur(dt, mixer);
         self.update_theseus(input.dir, dt, mixer);
         self.update_quest(mixer);
         let (m, t) = (&self.minotaur, &mut self.theseus);
-        if !t.dead && !m.dead && m.fallen <= 0.0 && m.body().overlaps(&t.body()) {
+        if charging && !t.dead && !m.dead && m.fallen <= 0.0 && m.body().overlaps(&t.body()) {
             t.dead = true;
             t.moving = false;
             self.shake = SHAKE_TIME;
@@ -903,7 +908,7 @@ mod tests {
         game.theseus.y = my + MINOTAUR.h - THESEUS.h;
         let thrust = Input { attack: true, ..Input::default() };
 
-        // On his feet the sword does nothing (and he is deadly, so keep it short).
+        // On his feet the sword does nothing.
         game.minotaur.set_state(State::Dazed, 10.0);
         game.theseus.x = mx - 8.0;
         game.frame(&thrust, DT, &mut mixer);
@@ -954,15 +959,27 @@ mod tests {
     }
 
     #[test]
-    fn the_minotaur_kills_on_touch() {
+    fn the_minotaur_kills_only_in_a_charge() {
         let (mut game, mut mixer) = new_game(5, 0);
         // Restart does nothing while the game is still on.
         let serial = game.lab_serial;
         game.frame(&Input { restart: true, ..Input::default() }, DT, &mut mixer);
         assert_eq!(game.lab_serial, serial);
 
+        // Theseus stands right on him: nothing happens, whatever else he is doing.
         game.theseus.x = game.minotaur.x + 10.0;
         game.theseus.y = game.minotaur.y + 8.0;
+        for state in [State::Idle, State::Walk, State::Aim, State::Dazed] {
+            game.minotaur.set_state(state, 10.0);
+            game.frame(&Input::default(), DT, &mut mixer);
+            assert!(game.minotaur.body().overlaps(&game.theseus.body()), "{state:?}: they no longer touch");
+            assert!(!game.theseus.dead, "{state:?} killed him");
+        }
+
+        // A charge does kill. The thread Theseus trails is under them both and
+        // would trip him first, so he is as he is just after a fall: past minding it.
+        game.minotaur.immune = true;
+        game.minotaur.set_state(State::Charge, 0.0);
         game.frame(&Input::default(), DT, &mut mixer);
         assert!(game.theseus.dead);
         assert!(asked_for(&mixer, Sound::Defeat));
