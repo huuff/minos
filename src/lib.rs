@@ -37,6 +37,13 @@ pub fn main() {
     app().run();
 }
 
+/// What a web page runs once it has loaded the game.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+fn start() {
+    main();
+}
+
 /// The whole game, ready to run.
 pub fn app() -> App {
     let mut mixer = Mixer::default();
@@ -51,6 +58,11 @@ pub fn app() -> App {
         // A phone has no windows: the game takes the whole screen.
         window.mode = WindowMode::BorderlessFullscreen(MonitorSelection::Primary);
         window.resizable = false;
+    }
+    if cfg!(target_arch = "wasm32") {
+        // On a web page (web/index.html) the game fills the page's canvas.
+        window.canvas = Some("#screen".into());
+        window.fit_canvas_to_parent = true;
     }
     let mut app = App::new();
     app.add_plugins(

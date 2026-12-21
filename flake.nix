@@ -23,6 +23,7 @@
           "aarch64-linux-android"
           "armv7-linux-androideabi"
           "x86_64-linux-android"
+          "wasm32-unknown-unknown"
         ];
       };
 
@@ -44,7 +45,15 @@
       mingwBin = tool: "${mingw.stdenv.cc}/bin/x86_64-w64-mingw32-${tool}";
 
       base = {
-        nativeBuildInputs = [ rust pkgs.pkg-config pkgs.just ];
+        nativeBuildInputs = [
+          rust
+          pkgs.pkg-config
+          pkgs.just
+          # The browser build: wasm-bindgen writes the JavaScript that loads the
+          # game, and must be the version of the wasm-bindgen crate in Cargo.toml.
+          pkgs.wasm-bindgen-cli_0_2_130
+          pkgs.binaryen
+        ];
         buildInputs = linuxLibs;
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath linuxLibs;
         # Windows (.exe), cross-compiled with mingw. The compiler is named by
@@ -58,7 +67,7 @@
       };
     in
     {
-      # Linux and Windows builds: loaded by direnv (.envrc), or `nix develop`
+      # Linux, Windows and browser builds: loaded by direnv (.envrc), or `nix develop`
       devShells.${system} = {
         default = pkgs.mkShell base;
 

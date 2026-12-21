@@ -5,7 +5,7 @@ edition = "2024"
 description = "Theseus, a thread and a minotaur"
 
 [lib]
-# cdylib is what Android loads; the desktop binary links the rlib.
+# cdylib is what Android and the browser load; the desktop binary links the rlib.
 crate-type = ["lib", "cdylib"]
 
 [dependencies]
@@ -42,6 +42,13 @@ type_complexity = "allow"
 [target.'cfg(target_os = "android")'.dependencies]
 bevy = { version = "0.20", default-features = false, features = ["android-native-activity"] }
 
+# The browser: WebGL 2, which every phone has, and a labyrinth seeded by the page.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "0.20", default-features = false, features = ["web", "webgl2"] }
+fastrand = { version = "2", features = ["js"] }
+# The same version as the wasm-bindgen program in flake.nix, which insists on it.
+wasm-bindgen = "=0.2.130"
+
 # A little optimisation for our code and a lot for Bevy keeps debug builds playable.
 [profile.dev]
 opt-level = 1
@@ -54,6 +61,15 @@ debug = false
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The browser build (tools/web.sh). A phone downloads it every time, so it's
+# built small rather than fast. Stripping is left to wasm-opt: stripped here,
+# the program loses the note of which wasm features it uses, which the tools
+# that come after the compiler need.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+strip = "debuginfo"
 
 # ---- Android (cargo apk) ----------------------------------------------------
 [package.metadata.android]

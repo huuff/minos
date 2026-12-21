@@ -39,6 +39,14 @@ apk:
     mkdir -p dist
     cp target/release/apk/minos.apk dist/minos.apk
 
+# Build the browser game: dist/web, a folder to put on any web server
+web:
+    sh tools/web.sh
+
+# Serve dist/web at http://127.0.0.1:8000 (`just serve 0.0.0.0` lets a phone on your network in)
+serve address="127.0.0.1": web
+    python3 -m http.server 8000 --bind {{address}} --directory dist/web
+
 # Re-compress the sounds from minos.rar (ffmpeg and bsdtar come from nix)
 sounds:
     nix shell {{nixpkgs}}#ffmpeg-headless {{nixpkgs}}#libarchive -c python3 tools/sounds.py

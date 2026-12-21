@@ -7,7 +7,7 @@ The minotaur charges like a bull. If he runs over the thread he trips and drops 
 which is the only time the sword hurts him. Three hits kill him (five in Hero mode); he then
 drops a key, which opens the padlock on the gate.
 
-It is written in Rust with [Bevy](https://bevy.org) and builds for Linux, Windows and Android.
+It is written in Rust with [Bevy](https://bevy.org) and builds for Linux, Windows, Android and the browser.
 
 ## Controls
 
@@ -32,12 +32,19 @@ just run     # play it, in a window
 just test    # test the rules
 just exe     # dist/minos.exe, for Windows
 just apk     # dist/minos.apk, for Android 8 and later
+just web     # dist/web, for a browser, phones included
+just serve   # the same, played at http://127.0.0.1:8000
 ```
 
 The drawings and sounds are built into the program, so the `.exe` and the `.apk` are each a
 single file. `just apk` downloads the Android SDK and NDK the first time, which accepts
 Google's licence for them (see `flake.nix`). The APK is signed with Android's debug key unless
 `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD` name your own.
+
+`dist/web` is a page (`web/index.html`), the game and the script that loads it: put the folder
+on any web server. A browser won't run it from a file opened off the disk. To try it on a phone
+on your own network, `just serve 0.0.0.0` and open `http://<this computer's address>:8000`.
+The sound starts at the first tap or key, which is as early as a browser allows.
 
 `just stage kneel` (or `gate`, `aim`, `leap`, `slain`, `dead`, `won`, `touch`) opens the game on a
 moment that is slow to play up to, to see how it is drawn.

@@ -91,7 +91,8 @@ fn gather(
     for press in presses.read().filter(|p| p.state == ButtonState::Pressed) {
         // A phone's back button: back to the menu, and out of the game from there.
         if matches!(press.logical_key, Key::BrowserBack | Key::GoBack) {
-            if on_menu {
+            // A web page has nothing to go out to.
+            if on_menu && !cfg!(target_arch = "wasm32") {
                 exit.write(AppExit::Success);
             }
             input.menu = true;
