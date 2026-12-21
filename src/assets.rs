@@ -17,6 +17,7 @@ const FILES: &[(&str, &[u8])] = files![
     "menu.jpg",
     "minotaur_jump.png",
     "minotaur_kneel.png",
+    "minotaur_paw.png",
     "minotaur_run.png",
     "padlock.png",
     "spool.png",
@@ -67,7 +68,7 @@ mod tests {
 
     #[test]
     fn everything_the_game_asks_for_is_built_in() {
-        let drawings = [&MINOTAUR, &KNEEL, &JUMP, &THESEUS, &STAB, &KEY, &SPOOL, &PADLOCK].map(|kind| kind.file);
+        let drawings = [&MINOTAUR, &PAW, &KNEEL, &JUMP, &THESEUS, &STAB, &KEY, &SPOOL, &PADLOCK].map(|kind| kind.file);
         let recordings = Sound::ALL.map(|sound| sound.clip().0);
         for file in drawings.into_iter().chain([WALLS, MENU]).chain(recordings) {
             assert!(!super::bytes(file).is_empty());

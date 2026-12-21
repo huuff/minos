@@ -27,6 +27,7 @@ SRC = {
     'orange':   'WhatsApp Image 2026-11-28 at 00.02.11.jpeg',
     'stab':     'WhatsApp Image 2026-12-02 at 20.46.34.jpeg',
     'jump':     'WhatsApp Image 2026-12-02 at 17.01.16.jpeg',
+    'paw':      'WhatsApp Image 2026-12-02 at 22.27.30.jpeg',
 }
 PAPER = 247          # the off-white every drawing sits on
 DENSITY = 10         # sheet pixels per game pixel
@@ -267,6 +268,13 @@ def main():
     im, size = arc_sheet(frames, feet, lambda f: weight_centre(f, 0.35, 0.6), frames[0].shape[0] / MINOTAUR_H)
     report.append((save(im, 'minotaur_jump.png'), f'{len(frames)} frames of {size[0]}x{size[1]}'))
 
+    # Minotaur pawing the ground: 8 frames standing as in the first running frame,
+    # only his back leg moving, so the hips line him up with the run.
+    frames = figures(cutout(load('paw')))
+    assert len(frames) == 8, f'expected 8 pawing frames, found {len(frames)}'
+    im, size = sheet(frames, lambda f: weight_centre(f, 0.35, 0.6), MINOTAUR_H)
+    report.append((save(im, 'minotaur_paw.png'), f'{len(frames)} frames of {size[0]}x{size[1]}'))
+
     # Minotaur on one knee.
     frames = figures(cutout(load('kneel')))
     assert len(frames) == 1
@@ -292,8 +300,8 @@ def main():
     report.append(('background', '#%02x%02x%02x' % tuple(orange)))
 
     # Everything on the background colour, to check by eye.
-    names = ['theseus.png', 'theseus_stab.png', 'minotaur_run.png', 'minotaur_jump.png', 'minotaur_kneel.png', 'key.png', 'spool.png',
-             'padlock.png', 'walls.png']
+    names = ['theseus.png', 'theseus_stab.png', 'minotaur_run.png', 'minotaur_paw.png', 'minotaur_jump.png', 'minotaur_kneel.png',
+             'key.png', 'spool.png', 'padlock.png', 'walls.png']
     ims = [Image.open(os.path.join(ASSETS, n)) for n in names]
     pad = 20
     board = Image.new('RGBA', (max(i.width for i in ims) + 2 * pad,

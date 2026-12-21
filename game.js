@@ -35,6 +35,8 @@ const THREAD = '#f7f7f7';
 // w, h: size of one frame in game pixels (must match what tools/sprites.py prints).
 // Both sheets face right, with the body centred in the frame.
 const MINOTAUR = { src: 'assets/minotaur_run.png', w: 28, h: 27, frames: 8, frameTime: 0.1, speed: 36 };
+// Pawing the ground as he takes aim: standing as in the first running frame.
+const PAW = { src: 'assets/minotaur_paw.png', w: 21, h: 27, frames: 8 };
 const KNEEL = { src: 'assets/minotaur_kneel.png', w: 26, h: 22 };
 // The leap: crouch, up, over and down, once per jump. The frame is taller than
 // the running one, with the ground on its bottom edge.
@@ -148,7 +150,7 @@ function loadImage(kind) {
   kind.img.src = kind.src;
   return kind.img;
 }
-const images = [MINOTAUR, KNEEL, JUMP, THESEUS, STAB, KEY, SPOOL, PADLOCK, WALLS, MENU].map(loadImage);
+const images = [MINOTAUR, PAW, KNEEL, JUMP, THESEUS, STAB, KEY, SPOOL, PADLOCK, WALLS, MENU].map(loadImage);
 
 // ---- Sound ----------------------------------------------------------------
 const audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -798,8 +800,9 @@ function drawMinotaur(m) {
     drawFrame(JUMP, frame, x + (m.kind.w - JUMP.w) / 2, y + m.kind.h - JUMP.h, m.flip);
     return;
   }
-  const frame = stamping(m) ? Math.floor(m.animTime / m.kind.frameTime) % m.kind.frames : 0;
-  drawFrame(m.kind, frame, x, y, m.flip);
+  const frame = kind => Math.floor(m.animTime / m.kind.frameTime) % kind.frames;
+  if (m.state === 'aim') drawFrame(PAW, frame(PAW), x + (m.kind.w - PAW.w) / 2, y, m.flip);
+  else drawFrame(m.kind, m.moving ? frame(m.kind) : 0, x, y, m.flip);
 }
 
 function drawTheseus(t) {

@@ -3,7 +3,7 @@
 //!
 //!     cargo run --example stage -- kneel
 //!
-//! The moments: gate, kneel, leap, slain, dead, won, touch.
+//! The moments: gate, aim, kneel, leap, slain, dead, won, touch.
 
 use bevy::prelude::*;
 use minos::consts::*;
@@ -43,6 +43,8 @@ fn hold(
     match moment.0.as_str() {
         // Just inside the locked gate.
         "gate" => (t.x, t.y) = (gate.x + 14.0, gate.y - THESEUS.h - 6.0),
+        // Pawing the ground, for as long as you look.
+        "aim" => m.state = State::Aim,
         "kneel" => m.fallen = 1.0,
         "leap" => (m.jump, m.x) = (JUMP_TIME * 0.5, m.x + 10.0),
         // Half faded away, the key at his feet.

@@ -24,6 +24,9 @@ const fn kind(file: &'static str, w: f32, h: f32, frames: u32) -> Kind {
 pub const MINOTAUR: Kind = kind("minotaur_run.png", 28.0, 27.0, 8);
 pub const MINOTAUR_FRAME_TIME: f32 = 0.1;
 pub const MINOTAUR_SPEED: f32 = 36.0;
+// Pawing the ground as he takes aim: standing as in the first running frame,
+// his back leg scraping. Eight frames, so one AIM_TIME plays it through once.
+pub const PAW: Kind = kind("minotaur_paw.png", 21.0, 27.0, 8);
 pub const KNEEL: Kind = kind("minotaur_kneel.png", 26.0, 22.0, 1);
 // The leap: crouch, up, over and down, once per jump. The frame is taller than
 // the running one, with the ground on its bottom edge.

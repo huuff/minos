@@ -19,7 +19,7 @@ use bevy::window::PrimaryWindow;
 use crate::assets;
 use crate::consts::*;
 use crate::font;
-use crate::game::{Game, Gate, Minotaur, Scene, Theseus};
+use crate::game::{Game, Gate, Minotaur, Scene, State, Theseus};
 use crate::geom::{Area, rand};
 use crate::input::Touchpad;
 
@@ -212,7 +212,10 @@ fn setup(mut commands: Commands, server: Res<AssetServer>, mut images: ResMut<As
     let images = &mut *images;
     let sheet = |kind: &Kind| server.load::<Image>(assets::path(kind.file));
     let art = Art {
-        sheets: [&MINOTAUR, &KNEEL, &JUMP, &THESEUS, &STAB].into_iter().map(|kind| (kind.file, sheet(kind))).collect(),
+        sheets: [&MINOTAUR, &PAW, &KNEEL, &JUMP, &THESEUS, &STAB]
+            .into_iter()
+            .map(|kind| (kind.file, sheet(kind)))
+            .collect(),
         walls: server.load(assets::path(WALLS)),
         wall_tiles: None,
     };
@@ -425,8 +428,12 @@ fn minotaur_pose(m: &Minotaur) -> Option<Pose> {
     if m.jump > 0.0 {
         return pose(&JUMP, leap_frame(m), 1.0);
     }
-    let frame = if m.stamping() { (m.anim_time / MINOTAUR_FRAME_TIME) as u32 % MINOTAUR.frames } else { 0 };
-    pose(&MINOTAUR, frame, 1.0)
+    let frame = |kind: &Kind| (m.anim_time / MINOTAUR_FRAME_TIME) as u32 % kind.frames;
+    match m.state {
+        State::Aim => pose(&PAW, frame(&PAW), 1.0),
+        _ if m.moving => pose(&MINOTAUR, frame(&MINOTAUR), 1.0),
+        _ => pose(&MINOTAUR, 0, 1.0),
+    }
 }
 
 /// The leap, played once through.

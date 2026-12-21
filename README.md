@@ -39,7 +39,7 @@ single file. `just apk` downloads the Android SDK and NDK the first time, which 
 Google's licence for them (see `flake.nix`). The APK is signed with Android's debug key unless
 `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD` name your own.
 
-`just stage kneel` (or `gate`, `leap`, `slain`, `dead`, `won`, `touch`) opens the game on a
+`just stage kneel` (or `gate`, `aim`, `leap`, `slain`, `dead`, `won`, `touch`) opens the game on a
 moment that is slow to play up to, to see how it is drawn.
 
 ## The code

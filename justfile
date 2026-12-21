@@ -19,7 +19,7 @@ run:
 test:
     cargo test
 
-# Stage a moment of the game to look at: gate, kneel, leap, slain, dead, won, touch
+# Stage a moment of the game to look at: gate, aim, kneel, leap, slain, dead, won, touch
 stage moment="kneel":
     cargo run --example stage -- {{moment}}
 
