@@ -13,3 +13,6 @@ assets/preview/
 
 # Rust build output
 target/
+
+# The dev shell cached by direnv (.envrc)
+.direnv/

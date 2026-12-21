@@ -2,9 +2,9 @@
 
 nixpkgs := "github:NixOS/nixpkgs/nixos-unstable"
 
-# The Rust toolchain and libraries come from flake.nix: one shell for Linux and
-# Windows builds, another with the Android SDK and NDK.
-dev := "nix develop -c"
+# The Rust toolchain and libraries come from flake.nix, loaded into your shell
+# by direnv (.envrc). The Android SDK and NDK live in a second, larger shell
+# that only `just apk` enters.
 android := "nix develop .#android -c"
 
 # List the tasks
@@ -13,19 +13,19 @@ default:
 
 # Play the game (a debug build, in a window)
 run:
-    {{dev}} cargo run
+    cargo run
 
 # Run the tests of the rules
 test:
-    {{dev}} cargo test
+    cargo test
 
 # Stage a moment of the game to look at: gate, kneel, leap, slain, dead, won, touch
 stage moment="kneel":
-    {{dev}} cargo run --example stage -- {{moment}}
+    cargo run --example stage -- {{moment}}
 
 # Build the Windows game: dist/minos.exe, a single file
 exe:
-    {{dev}} cargo build --release --target x86_64-pc-windows-gnu
+    cargo build --release --target x86_64-pc-windows-gnu
     mkdir -p dist
     cp target/x86_64-pc-windows-gnu/release/minos.exe dist/minos.exe
 

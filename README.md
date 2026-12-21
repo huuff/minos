@@ -24,7 +24,8 @@ the menu.
 
 ## Running and building
 
-Everything needed comes from `flake.nix`, through the tasks in the `justfile`:
+Everything needed comes from `flake.nix`, which direnv loads into your shell from `.envrc`
+(run `direnv allow` once). Then use the tasks in the `justfile`:
 
 ```sh
 just run     # play it, in a window

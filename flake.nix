@@ -58,7 +58,7 @@
       };
     in
     {
-      # Linux and Windows builds: `nix develop`
+      # Linux and Windows builds: loaded by direnv (.envrc), or `nix develop`
       devShells.${system} = {
         default = pkgs.mkShell base;
 
