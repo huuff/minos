@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>Minos</title>
-<link rel="icon" href="icon.png">
+<link rel="icon" href="{{icon}}">
 <style>
   /* The game fills the page, and no gesture on it scrolls, zooms or selects. */
   html, body {
@@ -27,6 +27,10 @@
 <body>
 <canvas id="screen"></canvas>
 <div id="note">Loading…</div>
+<!-- tools/web.py fills in the three {{marks}} of this page: the icon above, and here the
+     game (base64 of the wasm) and the script wasm-bindgen writes to start it. -->
+<script type="application/octet-stream" id="game">{{game}}</script>
+<script>{{loader}}</script>
 <script type="module">
   // A browser keeps sound off until the player has touched the page. Remember
   // what the game opens to play through, and start it at the first touch or key.
@@ -48,13 +52,20 @@
   }
 
   const note = document.getElementById('note');
-  import('./minos.js')
-    .then(game => game.default())
-    .then(() => note.remove())
-    .catch(error => {
-      note.textContent = 'The game could not start: ' + error;
-      console.error(error);
-    });
+  try {
+    // The game is written into this page, so that the page is all there is to
+    // fetch, and opens from a disk as well as from a server.
+    const written = document.getElementById('game');
+    const text = atob(written.textContent);
+    written.remove();
+    const game = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) game[i] = text.charCodeAt(i);
+    await wasm_bindgen({ module_or_path: game });
+    note.remove();
+  } catch (error) {
+    note.textContent = 'The game could not start: ' + error;
+    console.error(error);
+  }
 </script>
 </body>
 </html>

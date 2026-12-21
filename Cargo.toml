@@ -62,7 +62,7 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# The browser build (tools/web.sh). A phone downloads it every time, so it's
+# The browser build (tools/web.sh). A phone downloads it whole, so it's
 # built small rather than fast. Stripping is left to wasm-opt: stripped here,
 # the program loses the note of which wasm features it uses, which the tools
 # that come after the compiler need.

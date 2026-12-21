@@ -53,6 +53,8 @@
           # game, and must be the version of the wasm-bindgen crate in Cargo.toml.
           pkgs.wasm-bindgen-cli_0_2_130
           pkgs.binaryen
+          # Writes them into one page (tools/web.py).
+          pkgs.python3
         ];
         buildInputs = linuxLibs;
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath linuxLibs;
