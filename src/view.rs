@@ -168,7 +168,7 @@ fn label(images: &mut Assets<Image>, text: &str, y: f32, size: f32, color: Color
 }
 
 /// How dark black paint of this opacity looks, in a renderer that blends light
-/// rather than paint: keeps fades looking as they did on a web page.
+/// rather than paint: keeps fades looking as they would painted on a canvas.
 fn paint(opacity: f32) -> f32 {
     1.0 - (1.0 - opacity).powf(2.2)
 }

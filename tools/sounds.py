@@ -1,9 +1,8 @@
 """Compress the recordings in minos.rar into the game's sounds under assets/sounds/.
 
 Needs ffmpeg and bsdtar (libarchive) on the PATH:  just sounds
-Then rebuild the single-file game:  python3 tools/build_single.py
 
-The file names written here must match SOUNDS at the top of game.js.
+The file names written here must match the clips in src/sound.rs and the list in src/assets.rs.
 """
 import os, subprocess, tempfile
 
@@ -13,13 +12,13 @@ OUT = os.path.join(ROOT, 'assets', 'sounds')
 
 # MP3 at a quality setting rather than a fixed bitrate: quiet and simple stretches
 # cost little. Lower is better and bigger (0-9). ffmpeg notes the padding MP3 adds
-# in the file itself, so browsers cut it and the music loops at its exact length.
+# in the file itself, so players cut it and the music loops at its exact length.
 def mp3(quality, channels):
     return 'mp3', ['-ac', str(channels), '-c:a', 'libmp3lame', '-q:a', str(quality),
                    '-write_xing', '1', '-id3v2_version', '0']
 
-# Plain WAV for the two short loops, which must repeat without the slightest gap
-# in every browser. Both are dull enough to keep only half the sample rate.
+# Plain WAV for the two short loops, which must repeat without the slightest gap.
+# Both are dull enough to keep only half the sample rate.
 WAV = 'wav', ['-ac', '1', '-ar', '22050', '-c:a', 'pcm_s16le', '-fflags', '+bitexact']
 
 # name: (extension of the source in the rar, how to write it)

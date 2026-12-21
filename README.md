@@ -57,9 +57,3 @@ moment that is slow to play up to, to see how it is drawn.
 | `src/assets.rs` | The files of `assets/`, built into the program |
 
 The rules don't depend on Bevy's world, so the tests run them without a window or a sound card.
-
-## The web version
-
-`game.js` and `index.html` are the original browser game, which the Rust code was ported from.
-`just serve` plays it at http://127.0.0.1:8000 and `just build` bundles it into a single file,
-`dist/minos.html`.

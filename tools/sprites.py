@@ -2,10 +2,9 @@
 inside the zip) into the game's sprite sheets under assets/.
 
 Needs Pillow and NumPy:  python3 tools/sprites.py
-Then rebuild the single-file game:  python3 tools/build_single.py
 
-Every sheet is drawn by game.js into a box measured in game pixels, so the
-sizes printed at the end must match the constants at the top of game.js.
+Every sheet is drawn by the game into a box measured in game pixels, so the
+sizes printed at the end must match the constants in src/consts.rs.
 """
 import io, os, zipfile
 from collections import deque

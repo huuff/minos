@@ -1,4 +1,4 @@
-# Build output (just build)
+# Build output (just exe, just apk)
 dist/
 
 # Python
