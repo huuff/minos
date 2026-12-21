@@ -82,6 +82,21 @@ impl Thread {
         }
     }
 
+    /// The walls changed: pull the thread taut again, by running its end along
+    /// where it lay. Each straight piece is swept in small steps from where it
+    /// started, so the corner it started at is the first one it can catch on.
+    pub fn retighten(&mut self, lab: &Labyrinth, end: Vec2) {
+        let lay: Vec<Vec2> = self.points(end).collect();
+        self.knots.truncate(1);
+        for piece in lay.windows(2) {
+            let (from, to) = (piece[0], piece[1]);
+            let steps = (from.distance(to) / 2.0).ceil().max(1.0);
+            for i in 1..=steps as i32 {
+                self.update(lab, from, from.lerp(to, i as f32 / steps));
+            }
+        }
+    }
+
     /// Every point of the thread, ending at `end` (Theseus' belt).
     pub fn points(&self, end: Vec2) -> impl Iterator<Item = Vec2> + '_ {
         self.knots.iter().map(|k| k.at).chain(std::iter::once(end))

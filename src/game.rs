@@ -1,18 +1,20 @@
 //! The rules. Theseus enters a dark labyrinth to find the minotaur, who roams
-//! the room at its centre and never leaves it. Once Theseus steps into the room
-//! he charges like a bull: he paws the ground while he takes aim, runs straight
-//! at where Theseus stood until he hits a wall, and needs a moment to come
-//! round. Ariadne's thread runs taut from a spool at the entrance to Theseus,
-//! bending only around wall corners it wraps on. Once he is inside the
-//! labyrinth, the gate locks behind him. If the minotaur runs over the thread he
-//! trips and drops to one knee. The charge is what kills: caught by it Theseus
-//! dies, but he can brush past a minotaur who is roaming, taking aim or dazed.
-//! Theseus faces left or right and thrusts his sword that way; it only hurts
-//! the minotaur while he's down. A hit brings him straight back to his feet,
-//! and three kill him. Wounded, he gets worse: after one hit he may leap over
-//! the thread instead of tripping, and after two he takes aim more quickly. The
-//! minotaur drops a key: carry it back along the thread to the padlock on the
-//! gate to win.
+//! the room at its centre. Once Theseus steps into the room he charges like a
+//! bull: he paws the ground while he takes aim, runs straight at where Theseus
+//! stood until he hits a wall, and needs a moment to come round. Ariadne's
+//! thread runs taut from a spool at the entrance to Theseus, bending only
+//! around wall corners it wraps on. Once he is inside the labyrinth, the gate
+//! locks behind him. If the minotaur runs over the thread he trips and drops to
+//! one knee. The charge is what kills: caught by it Theseus dies, but he can
+//! brush past a minotaur who is roaming, taking aim or dazed. Theseus faces
+//! left or right and thrusts his sword that way; it only hurts the minotaur
+//! while he's down. A hit brings him straight back to his feet, and three kill
+//! him. Wounded, he gets worse: after one hit he may leap over the thread
+//! instead of tripping, and after two he takes aim more quickly and breaks
+//! loose. Loose, he roams the whole labyrinth and goes for Theseus whenever he
+//! is near, walls or not; the wall that stops his charge falls down, all but
+//! the outer wall. The minotaur drops a key: carry it back along the thread to
+//! the padlock on the gate to win.
 //!
 //! The game opens on a menu: the title over a drawing of the labyrinth, and the
 //! modes to pick from. Human is the game above. In Hero the labyrinth is bigger
@@ -28,7 +30,7 @@ use bevy::prelude::Resource;
 
 use crate::consts::*;
 use crate::geom::{Area, chance, rand, segment_hits};
-use crate::labyrinth::{Labyrinth, Pen};
+use crate::labyrinth::Labyrinth;
 use crate::sound::{Mixer, Sound, Voice};
 use crate::thread::Thread;
 
@@ -175,14 +177,49 @@ impl Minotaur {
         Vec2::new(self.x + MINOTAUR.w / 2.0, self.y + MINOTAUR.h / 2.0)
     }
 
-    /// Step along his direction. Returns which walls of the room stopped him:
-    /// the ones to the side (x), the ones above and below (y).
-    fn step(&mut self, pen: &Pen, speed: f32, dt: f32) -> (bool, bool) {
-        let x = self.x + self.dir.x * speed * dt;
-        let y = self.y + self.dir.y * speed * dt;
-        self.x = x.clamp(pen.min_x, pen.max_x);
-        self.y = y.clamp(pen.min_y, pen.max_y);
-        (self.x != x, self.y != y)
+    /// Badly enough wounded to leave his room and break walls.
+    pub fn loose(&self) -> bool {
+        self.hits() >= LOOSE_HITS
+    }
+
+    /// The part of him that walls stop, were he at `x`, `y`: narrower than his
+    /// frame, and his head may overlap the wall above, as Theseus' does.
+    fn bulk_at(x: f32, y: f32) -> Area {
+        Area::new(x + 7.0, y + 9.0, MINOTAUR.w - 14.0, MINOTAUR.h - 9.0)
+    }
+
+    /// Can he stand here? Not in a wall nor in the gateway, and not outside
+    /// his room until he is loose.
+    fn fits(&self, lab: &Labyrinth, bulk: &Area) -> bool {
+        let room = &lab.room;
+        let in_room = bulk.x >= room.x
+            && bulk.y >= room.y
+            && bulk.x + bulk.w <= room.x + room.w
+            && bulk.y + bulk.h <= room.y + room.h;
+        (in_room || self.loose()) && !lab.hits_wall(bulk) && !bulk.overlaps(&lab.gate)
+    }
+
+    /// Step along his direction, a pixel at a time, so he ends up against
+    /// whatever stops him. Returns where that was: to the side (x), above or
+    /// below (y).
+    fn step(&mut self, lab: &Labyrinth, speed: f32, dt: f32) -> (bool, bool) {
+        let mut left = speed * dt;
+        let (mut side, mut end) = (false, false);
+        while left > 0.0 {
+            let by = self.dir * left.min(1.0);
+            left -= 1.0;
+            if by.x == 0.0 || self.fits(lab, &Self::bulk_at(self.x + by.x, self.y)) {
+                self.x += by.x;
+            } else {
+                side = true;
+            }
+            if by.y == 0.0 || self.fits(lab, &Self::bulk_at(self.x, self.y + by.y)) {
+                self.y += by.y;
+            } else {
+                end = true;
+            }
+        }
+        (side, end)
     }
 
     /// How far ahead on his way the thread crosses the path of his feet,
@@ -265,7 +302,7 @@ pub struct Game {
     /// The mode being played.
     mode: usize,
     pub lab: Labyrinth,
-    /// Goes up with every new labyrinth, so the walls get drawn again.
+    /// Goes up whenever the walls change, so they get drawn again.
     pub lab_serial: u32,
     pub minotaur: Minotaur,
     pub theseus: Theseus,
@@ -469,10 +506,11 @@ impl Game {
             }
             return;
         }
-        let pen = self.lab.pen;
         let before = m.feet();
-        // Theseus is in his room.
-        let prey = !self.theseus.dead && self.theseus.legs().overlaps(&self.lab.room);
+        // Theseus is in his room, or near enough to a minotaur on the loose.
+        let t = &self.theseus;
+        let near = m.loose() && m.centre().distance(t.centre()) < HUNT_RANGE;
+        let prey = !t.dead && (near || t.legs().overlaps(&self.lab.room));
         m.timer -= dt;
         match m.state {
             State::Idle => {
@@ -487,9 +525,9 @@ impl Game {
                 }
             }
             State::Walk => {
-                // Roaming: he bounces off the walls of his room.
+                // Roaming: he bounces off the walls.
                 m.anim_time += dt;
-                let (side, end) = m.step(&pen, MINOTAUR_SPEED, dt);
+                let (side, end) = m.step(&self.lab, MINOTAUR_SPEED, dt);
                 if side {
                     m.dir.x = -m.dir.x;
                     m.flip = m.dir.x < 0.0;
@@ -513,10 +551,7 @@ impl Game {
                 if !prey {
                     m.set_state(State::Idle, rand(IDLE_TIME));
                 } else if m.timer <= 0.0 {
-                    let to = Vec2::new(
-                        (t.x + (THESEUS.w - MINOTAUR.w) / 2.0).clamp(pen.min_x, pen.max_x) - m.x,
-                        (t.y + THESEUS.h - MINOTAUR.h).clamp(pen.min_y, pen.max_y) - m.y,
-                    );
+                    let to = Vec2::new(t.x + (THESEUS.w - MINOTAUR.w) / 2.0 - m.x, t.y + THESEUS.h - MINOTAUR.h - m.y);
                     let dist = to.length();
                     m.dir = to / if dist == 0.0 { 1.0 } else { dist };
                     m.set_state(State::Charge, 0.0);
@@ -526,11 +561,20 @@ impl Game {
                 // Straight on, whatever Theseus does, until a wall stops him.
                 let speed = m.speed();
                 m.anim_time += dt * speed / MINOTAUR_SPEED;
-                let (side, end) = m.step(&pen, speed, dt);
+                let (side, end) = m.step(&self.lab, speed, dt);
                 if side || end {
+                    // On the loose, he brings down the wall that stopped him.
+                    let on =
+                        Vec2::new(if side { m.dir.x.signum() } else { 0.0 }, if end { m.dir.y.signum() } else { 0.0 });
+                    let fell = m.loose() && self.lab.knock_down(&Minotaur::bulk_at(m.x + on.x, m.y + on.y));
+                    if fell {
+                        self.lab_serial += 1;
+                        self.thread.retighten(&self.lab, self.theseus.belt());
+                    }
                     m.set_state(State::Dazed, DAZE_TIME);
                     self.shake = SHAKE_TIME;
-                    mixer.play(Sound::Hit, 0.7 * heard(m, &self.theseus), 0.0);
+                    let crash = if fell { 1.0 } else { 0.7 };
+                    mixer.play(Sound::Hit, crash * heard(m, &self.theseus), 0.0);
                 }
             }
             State::Dazed => {
@@ -709,6 +753,7 @@ mod tests {
     use std::collections::VecDeque;
 
     use super::*;
+    use crate::geom::cross;
 
     const DT: f32 = 1.0 / 60.0;
 
@@ -833,6 +878,118 @@ mod tests {
             // Back to just inside the gate (it is locked now).
             walk_to(&mut game, &mut mixer, (home.0, home.1 - 4), taut);
             assert!(game.thread.knots.len() <= 2, "seed {seed}: {} knots left", game.thread.knots.len());
+        }
+    }
+
+    /// The wall the thread last bent round is knocked down under it.
+    #[test]
+    fn the_thread_stays_taut_when_walls_fall() {
+        for seed in 0..12 {
+            let (mut game, mut mixer) = new_game(seed, (seed % 2) as usize);
+            game.minotaur.dead = true;
+            let home = tile_of(game.theseus.legs().centre());
+            let room = tile_of(game.lab.room.centre());
+            walk_to(&mut game, &mut mixer, room, |_| ());
+            let belt = game.theseus.belt();
+            // Where it bends: a corner it runs straight past may or may not hold it.
+            let bends = |game: &Game| {
+                let mut points: Vec<Vec2> = game.thread.points(belt).collect();
+                while let Some(i) =
+                    (1..points.len() - 1).find(|&i| cross(points[i - 1], points[i], points[i + 1]) == 0.0)
+                {
+                    points.remove(i);
+                }
+                points
+            };
+            let lay = bends(&game);
+            game.thread.retighten(&game.lab, belt);
+            assert_eq!(bends(&game), lay, "seed {seed}: it was taut already");
+
+            let corner = game.thread.knots.last().unwrap().at;
+            assert!(game.lab.knock_down(&Area::new(corner.x - 2.0, corner.y - 2.0, 4.0, 4.0)), "seed {seed}");
+            game.thread.retighten(&game.lab, belt);
+            assert!(game.thread.knots.iter().all(|k| k.at != corner), "seed {seed}: bent round a wall that fell");
+            let taut = |game: &Game| {
+                for (p, q) in game.thread.segments(game.theseus.belt()) {
+                    assert!(!game.lab.blocked(p, q), "seed {seed}: thread through a wall, {p} to {q}");
+                }
+            };
+            taut(&game);
+            walk_to(&mut game, &mut mixer, (home.0, home.1 - 4), taut);
+            assert!(game.thread.knots.len() <= 2, "seed {seed}: {} knots left", game.thread.knots.len());
+        }
+    }
+
+    /// Theseus stands still in the passage above the room, a solid wall
+    /// between him and a minotaur with this many wounds.
+    fn behind_the_wall(seed: u64, hits: i32) -> (Game, Mixer) {
+        let (mut game, mut mixer) = new_game(seed, 0);
+        let (lab, mid) = (&game.lab, game.lab.mid);
+        let wall = (mid - 1) * CELL; // the row of tiles over the room
+        let cx = (mid - 1..=mid + 1).find(|cx| lab.is_wall(cx * CELL + 2, wall)).expect("a side has one door");
+        game.theseus.x = (cx * CELL + 2) as f32 * TILE;
+        game.theseus.y = (wall - 3) as f32 * TILE + 2.0;
+        // The thread comes from behind him, out of the minotaur's way.
+        game.thread = Thread::new(game.theseus.belt() - Vec2::new(0.0, 4.0));
+        game.gate = Gate::Locked;
+        game.minotaur.hp -= hits;
+        mixer.queue.clear();
+        (game, mixer)
+    }
+
+    #[test]
+    fn the_minotaur_keeps_to_his_room() {
+        for seed in 0..6 {
+            let (mut game, mut mixer) = behind_the_wall(seed, 1);
+            let serial = game.lab_serial;
+            let room = game.lab.room;
+            for _ in 0..1200 {
+                game.frame(&Input::default(), DT, &mut mixer);
+                let m = &game.minotaur;
+                assert!(matches!(m.state, State::Idle | State::Walk), "seed {seed}: {:?}", m.state);
+                let bulk = Minotaur::bulk_at(m.x, m.y);
+                assert!(!game.lab.hits_wall(&bulk) && bulk.overlaps(&room), "seed {seed}: he got out, {bulk:?}");
+                assert!(bulk.y >= room.y && bulk.y + bulk.h <= room.y + room.h, "seed {seed}: through a door");
+                assert!(bulk.x >= room.x && bulk.x + bulk.w <= room.x + room.w, "seed {seed}: through a door");
+            }
+            assert_eq!(game.lab_serial, serial);
+        }
+    }
+
+    #[test]
+    fn two_hits_and_the_minotaur_breaks_loose() {
+        for seed in 0..6 {
+            let (mut game, mut mixer) = behind_the_wall(seed, 2);
+            let serial = game.lab_serial;
+            let over_room = (game.lab.mid - 1) * CELL;
+            let walls = |game: &Game| game.lab.walls().count();
+            let before = walls(&game);
+            let mut frames = 0;
+            while game.lab_serial == serial {
+                game.frame(&Input::default(), DT, &mut mixer);
+                frames += 1;
+                assert!(frames < 600, "seed {seed}: no wall fell");
+            }
+            // The wall is down where he ran into it, and it stopped him all the same.
+            let m = &game.minotaur;
+            let hole = tile_of(m.centre());
+            assert!(!game.lab.is_wall(hole.0, over_room), "seed {seed}: no hole over him");
+            assert!(walls(&game) < before && m.state == State::Dazed && game.shaking, "seed {seed}");
+            assert!(asked_for(&mixer, Sound::Hit) && !game.theseus.dead);
+            // Then he is through it and on Theseus.
+            let mut out = false;
+            for _ in 0..1200 {
+                game.frame(&Input::default(), DT, &mut mixer);
+                let m = &game.minotaur;
+                let bulk = Minotaur::bulk_at(m.x, m.y);
+                assert!(!game.lab.hits_wall(&bulk), "seed {seed}: in a wall, {bulk:?}");
+                out |= !bulk.overlaps(&game.lab.room);
+            }
+            assert!(game.theseus.dead, "seed {seed}: the wall saved him");
+            assert!(out, "seed {seed}: he never left his room");
+            // The outer wall is still whole.
+            let lab = &game.lab;
+            assert!((0..lab.tw).all(|tx| lab.is_wall(tx, 0)) && (0..lab.cells * CELL).all(|ty| lab.is_wall(0, ty)));
         }
     }
 

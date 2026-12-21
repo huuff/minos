@@ -376,7 +376,7 @@ fn cut_walls(mut art: ResMut<Art>, mut images: ResMut<Assets<Image>>) {
     art.wall_tiles = Some(std::array::from_fn(|_| tiles.next().expect("three tiles")));
 }
 
-/// Draw the walls again whenever there's a new labyrinth.
+/// Draw the walls again whenever they change: a new labyrinth, or one fell.
 fn build_walls(
     mut commands: Commands,
     game: Res<Game>,

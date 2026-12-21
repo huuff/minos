@@ -7,6 +7,9 @@ The minotaur charges like a bull. If he runs over the thread he trips and drops 
 which is the only time the sword hurts him. Three hits kill him (five in Hero mode); he then
 drops a key, which opens the padlock on the gate.
 
+Wounded, he gets worse. After two hits he breaks loose: he leaves his room to hunt, and the wall
+that stops his charge falls down.
+
 It is written in Rust with [Bevy](https://bevy.org) and builds for Linux, Windows, Android and the browser.
 
 ## Controls

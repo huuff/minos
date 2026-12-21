@@ -14,15 +14,6 @@ pub enum WallTile {
     Block = 2,
 }
 
-/// As far as the minotaur can go in his room (his top-left corner).
-#[derive(Clone, Copy, Debug)]
-pub struct Pen {
-    pub min_x: f32,
-    pub max_x: f32,
-    pub min_y: f32,
-    pub max_y: f32,
-}
-
 pub struct Labyrinth {
     /// The maze is `cells` x `cells`.
     pub cells: i32,
@@ -37,7 +28,6 @@ pub struct Labyrinth {
     pub room: Area,
     /// The entrance: a gap in the bottom wall.
     pub gate: Area,
-    pub pen: Pen,
     /// Outside wall corners, nudged 1px into the floor: where a thread can catch.
     pub corners: Vec<Vec2>,
     wall: Vec<bool>,
@@ -62,14 +52,6 @@ impl Labyrinth {
             world: Vec2::new(tw as f32 * TILE, th as f32 * TILE),
             room,
             gate: Area::new((mid * CELL + 1) as f32 * TILE, (cells * CELL) as f32 * TILE, 3.0 * TILE, TILE),
-            // The minotaur's frame is wider than his body, and his head may
-            // overlap the wall above, as Theseus' does.
-            pen: Pen {
-                min_x: room.x - 7.0,
-                max_x: room.x + room.w - MINOTAUR.w + 7.0,
-                min_y: room.y - 9.0,
-                max_y: room.y + room.h - MINOTAUR.h,
-            },
             corners: Vec::new(),
             // Solid, except the open ground below the bottom wall.
             wall: (0..tw * th).map(|i| i / tw <= cells * CELL).collect(),
@@ -169,6 +151,25 @@ impl Labyrinth {
         (y0..=y1).any(|ty| (x0..=x1).any(|tx| self.is_wall(tx, ty)))
     }
 
+    /// Knock down the walls the box overlaps, all but the outer wall. Returns
+    /// whether any fell.
+    pub fn knock_down(&mut self, a: &Area) -> bool {
+        let x0 = ((a.x / TILE).floor() as i32).max(1);
+        let x1 = (((a.x + a.w - 0.001) / TILE).floor() as i32).min(self.tw - 2);
+        let y0 = ((a.y / TILE).floor() as i32).max(1);
+        let y1 = (((a.y + a.h - 0.001) / TILE).floor() as i32).min(self.cells * CELL - 1);
+        let mut fell = false;
+        for ty in y0..=y1 {
+            for tx in x0..=x1 {
+                fell |= std::mem::take(&mut self.wall[(ty * self.tw + tx) as usize]);
+            }
+        }
+        if fell {
+            self.find_corners();
+        }
+        fell
+    }
+
     /// Does a wall stand between the two points?
     pub fn blocked(&self, p: Vec2, q: Vec2) -> bool {
         let n = (p.distance(q) * 2.0).ceil() as i32;
@@ -256,5 +257,26 @@ mod tests {
         // The gate is a gap, and the room is open floor.
         assert!(!lab.hits_wall(&lab.gate));
         assert!(!lab.hits_wall(&lab.room));
+    }
+
+    #[test]
+    fn walls_fall_but_not_the_outer_wall() {
+        fastrand::seed(2);
+        let mut lab = Labyrinth::generate(11);
+        let room = lab.room;
+        // The room's top wall, where it is solid.
+        let tx = (0..11).map(|i| (room.x / TILE) as i32 + i).find(|&tx| lab.is_wall(tx, 16)).unwrap();
+        let wall = Area::new(tx as f32 * TILE, 16.0 * TILE, TILE, TILE);
+        let corners = lab.corners.len();
+        assert!(lab.knock_down(&wall));
+        assert!(!lab.hits_wall(&wall));
+        assert_ne!(lab.corners.len(), corners, "the thread can catch on the broken ends");
+        assert!(!lab.knock_down(&wall), "nothing left to fall");
+        // The outer wall stands, the bottom one included.
+        for edge in [Area::new(0.0, 0.0, lab.world.x, TILE), Area::new(0.0, 0.0, TILE, 44.0 * TILE)] {
+            assert!(!lab.knock_down(&edge));
+        }
+        let bottom = Area::new(TILE, 44.0 * TILE, 5.0 * TILE, TILE);
+        assert!(lab.hits_wall(&bottom) && !lab.knock_down(&bottom) && lab.hits_wall(&bottom));
     }
 }

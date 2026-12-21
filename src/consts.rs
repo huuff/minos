@@ -78,8 +78,10 @@ pub const CHARGE_SPEED: f32 = 80.0; // minotaur: faster than Theseus, but in a s
 // third hit kills him, so only in Hero does he live to charge faster.
 pub const JUMP_HITS: i32 = 1; // he may leap the thread instead of tripping
 pub const QUICK_AIM_HITS: i32 = 2; // he takes aim more quickly
+pub const LOOSE_HITS: i32 = 2; // he leaves his room, and brings down the walls he charges into
 pub const FAST_CHARGE_HITS: i32 = 3; // he charges faster
 pub const QUICK_AIM_TIME: f32 = 0.4; // minotaur: seconds he paws the ground once he aims quickly
+pub const HUNT_RANGE: f32 = 96.0; // minotaur: once loose, he goes for Theseus from this far off, walls or not
 pub const FAST_CHARGE_SPEED: f32 = 110.0; // minotaur: his charge once it's faster
 pub const JUMP_CHANCE: f32 = 0.5; // minotaur: how often he leaps the thread, once he does
 pub const JUMP_TIME: f32 = 0.6; // minotaur: seconds a leap takes, crouch to landing
