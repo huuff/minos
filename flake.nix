@@ -66,6 +66,8 @@
         CC_x86_64_pc_windows_gnu = mingwBin "gcc";
         CXX_x86_64_pc_windows_gnu = mingwBin "g++";
         AR_x86_64_pc_windows_gnu = mingwBin "ar";
+        # Compiles the icon into the .exe (build.rs).
+        WINDRES_x86_64_pc_windows_gnu = mingwBin "windres";
       };
     in
     {

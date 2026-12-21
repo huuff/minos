@@ -47,6 +47,10 @@ web:
 serve address="127.0.0.1": web
     python3 -m http.server 8000 --bind {{address}} --directory dist
 
+# Redraw the Android and Windows icons from assets/icon.png (imagemagick comes from nix)
+icons:
+    nix shell {{nixpkgs}}#imagemagick -c sh tools/icons.sh
+
 # Re-compress the sounds from minos.rar (ffmpeg and bsdtar come from nix)
 sounds:
     nix shell {{nixpkgs}}#ffmpeg-headless {{nixpkgs}}#libarchive -c python3 tools/sounds.py

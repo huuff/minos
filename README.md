@@ -46,6 +46,9 @@ browser straight from the disk, or put it on any web server. To try it on a phon
 network, `just serve 0.0.0.0` and open `http://<this computer's address>:8000/minos.html`.
 The sound starts at the first tap or key, which is as early as a browser allows.
 
+The icon is `assets/icon.png`. The browser takes it as it is; `just icons` redraws the copies
+that Android (`android/res`) and Windows (`windows/minos.ico`) want in shapes of their own.
+
 `just stage kneel` (or `gate`, `aim`, `leap`, `slain`, `dead`, `won`, `touch`) opens the game on a
 moment that is slow to play up to, to see how it is drawn.
 

@@ -75,6 +75,7 @@ strip = "debuginfo"
 [package.metadata.android]
 package = "org.minos.game"
 apk_name = "minos"
+resources = "android/res"
 build_targets = ["aarch64-linux-android", "armv7-linux-androideabi"]
 
 [package.metadata.android.sdk]
@@ -83,6 +84,7 @@ target_sdk_version = 35
 
 [package.metadata.android.application]
 label = "Minos"
+icon = "@mipmap/ic_launcher"
 theme = "@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
 
 [package.metadata.android.application.activity]
