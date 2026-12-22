@@ -35,9 +35,10 @@ pub const JUMP_UP: (u32, u32) = (3, 5); // the frames in which his feet are off 
 pub const THESEUS: Kind = kind("theseus.png", 9.0, 18.0, 8);
 pub const THESEUS_FRAME_TIME: f32 = 0.09;
 pub const THESEUS_SPEED: f32 = 60.0;
-// The part of Theseus that collides with walls (his legs), so his head can
-// overlap the wall above him like in most top-down games: x, y, w, h.
-pub const THESEUS_BOX: [f32; 4] = [1.0, 10.0, 7.0, 8.0];
+// The part of Theseus that walls stop: all of him, head to toe, so his head is
+// never drawn over the wall above. A pixel narrower than the frame each side:
+// x, y, w, h.
+pub const THESEUS_BOX: [f32; 4] = [1.0, 0.0, 7.0, 18.0];
 // The stab: the sword out and back once per thrust. The frame is wider than the
 // walking one, with his head in the middle of both.
 pub const STAB: Kind = kind("theseus_stab.png", 14.0, 18.0, 8);

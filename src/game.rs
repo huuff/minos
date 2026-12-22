@@ -183,7 +183,8 @@ impl Minotaur {
     }
 
     /// The part of him that walls stop, were he at `x`, `y`: narrower than his
-    /// frame, and his head may overlap the wall above, as Theseus' does.
+    /// frame, and his head may overlap the wall above: he is taller than the
+    /// passages are wide.
     fn bulk_at(x: f32, y: f32) -> Area {
         Area::new(x + 7.0, y + 9.0, MINOTAUR.w - 14.0, MINOTAUR.h - 9.0)
     }
@@ -254,12 +255,12 @@ pub struct Theseus {
 }
 
 impl Theseus {
-    /// The part of him that collides with walls: his legs.
-    pub fn legs(&self) -> Area {
-        self.legs_at(self.x, self.y)
+    /// The part of him that walls stop: all of him, head to toe.
+    pub fn bulk(&self) -> Area {
+        self.bulk_at(self.x, self.y)
     }
 
-    fn legs_at(&self, x: f32, y: f32) -> Area {
+    fn bulk_at(&self, x: f32, y: f32) -> Area {
         let [bx, by, w, h] = THESEUS_BOX;
         Area::new(x + bx, y + by, w, h)
     }
@@ -510,7 +511,7 @@ impl Game {
         // Theseus is in his room, or near enough to a minotaur on the loose.
         let t = &self.theseus;
         let near = m.loose() && m.centre().distance(t.centre()) < HUNT_RANGE;
-        let prey = !t.dead && (near || t.legs().overlaps(&self.lab.room));
+        let prey = !t.dead && (near || t.bulk().overlaps(&self.lab.room));
         m.timer -= dt;
         match m.state {
             State::Idle => {
@@ -706,11 +707,11 @@ impl Game {
         // One axis at a time, so he slides along walls: never into a wall,
         // nor through the locked gate.
         let (lab, gate) = (&self.lab, self.gate);
-        let free = |legs: Area| !lab.hits_wall(&legs) && !(gate == Gate::Locked && legs.overlaps(&lab.gate));
-        if free(t.legs_at(t.x + step.x, t.y)) {
+        let free = |bulk: Area| !lab.hits_wall(&bulk) && !(gate == Gate::Locked && bulk.overlaps(&lab.gate));
+        if free(t.bulk_at(t.x + step.x, t.y)) {
             t.x += step.x;
         }
-        if free(t.legs_at(t.x, t.y + step.y)) {
+        if free(t.bulk_at(t.x, t.y + step.y)) {
             t.y += step.y;
         }
         self.thread.update(&self.lab, before, t.belt());
@@ -722,7 +723,7 @@ impl Game {
         if t.dead || self.won {
             return;
         }
-        let feet = t.legs();
+        let feet = t.bulk();
         let gate = self.lab.gate;
         let reach = Area::new(feet.x - 1.0, feet.y - 1.0, feet.w + 2.0, feet.h + 2.0);
         if self.key.is_some_and(|key| reach.overlaps(&Area::new(key.x, key.y, KEY.w, KEY.h))) {
@@ -777,15 +778,21 @@ mod tests {
     /// Steer Theseus tile by tile along the shortest way to `goal`, calling
     /// `each` after every frame.
     fn walk_to(game: &mut Game, mixer: &mut Mixer, goal: (i32, i32), mut each: impl FnMut(&Game)) {
-        let start = tile_of(game.theseus.legs().centre());
+        let start = tile_of(game.theseus.bulk().centre());
         let lab = &game.lab;
         let index = |(x, y): (i32, i32)| (y * lab.tw + x) as usize;
+        // Only by tiles he can stand in the middle of: he is taller than a tile.
+        let bulk = game.theseus.bulk();
+        let fits = |(x, y): (i32, i32)| {
+            let (cx, cy) = ((x as f32 + 0.5) * TILE, (y as f32 + 0.5) * TILE);
+            !lab.hits_wall(&Area::new(cx - bulk.w / 2.0, cy - bulk.h / 2.0, bulk.w, bulk.h))
+        };
         let mut from = vec![None; (lab.tw * lab.th) as usize];
         let mut todo = VecDeque::from([start]);
         from[index(start)] = Some(start);
         while let Some((x, y)) = todo.pop_front() {
             for next in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
-                if !lab.is_wall(next.0, next.1) && from[index(next)].is_none() {
+                if !lab.is_wall(next.0, next.1) && fits(next) && from[index(next)].is_none() {
                     from[index(next)] = Some((x, y));
                     todo.push_back(next);
                 }
@@ -798,7 +805,7 @@ mod tests {
         for (tx, ty) in path.into_iter().rev() {
             let target = Vec2::new((tx as f32 + 0.5) * TILE, (ty as f32 + 0.5) * TILE);
             for frame in 0.. {
-                let off = target - game.theseus.legs().centre();
+                let off = target - game.theseus.bulk().centre();
                 if off.abs().max_element() <= 0.6 {
                     break;
                 }
@@ -849,7 +856,7 @@ mod tests {
         for _ in 0..200 {
             game.frame(&down, DT, &mut mixer);
         }
-        let feet = game.theseus.legs();
+        let feet = game.theseus.bulk();
         assert!(feet.y + feet.h <= game.lab.gate.y + 0.01, "walked through the locked gate");
         assert!(!game.won);
     }
@@ -861,7 +868,7 @@ mod tests {
         for seed in 0..12 {
             let (mut game, mut mixer) = new_game(seed, (seed % 2) as usize);
             game.minotaur.dead = true; // nobody home
-            let home = tile_of(game.theseus.legs().centre());
+            let home = tile_of(game.theseus.bulk().centre());
             let room = tile_of(game.lab.room.centre());
             let mut most = 0;
             let taut = |game: &Game| {
@@ -874,7 +881,7 @@ mod tests {
                 most = most.max(game.thread.knots.len());
             });
             assert!(most > 2, "seed {seed}: the thread never wrapped a corner");
-            assert!(game.theseus.legs().overlaps(&game.lab.room));
+            assert!(game.theseus.bulk().overlaps(&game.lab.room));
             // Back to just inside the gate (it is locked now).
             walk_to(&mut game, &mut mixer, (home.0, home.1 - 4), taut);
             assert!(game.thread.knots.len() <= 2, "seed {seed}: {} knots left", game.thread.knots.len());
@@ -887,16 +894,17 @@ mod tests {
         for seed in 0..12 {
             let (mut game, mut mixer) = new_game(seed, (seed % 2) as usize);
             game.minotaur.dead = true;
-            let home = tile_of(game.theseus.legs().centre());
+            let home = tile_of(game.theseus.bulk().centre());
             let room = tile_of(game.lab.room.centre());
             walk_to(&mut game, &mut mixer, room, |_| ());
             let belt = game.theseus.belt();
-            // Where it bends: a corner it runs straight past may or may not hold it.
+            // Where it bends: a corner it runs straight past, or within a pixel
+            // of (corners sit a pixel off their walls), may or may not hold it.
             let bends = |game: &Game| {
                 let mut points: Vec<Vec2> = game.thread.points(belt).collect();
-                while let Some(i) =
-                    (1..points.len() - 1).find(|&i| cross(points[i - 1], points[i], points[i + 1]) == 0.0)
-                {
+                let off_line =
+                    |p: &[Vec2], i: usize| cross(p[i - 1], p[i], p[i + 1]).abs() / p[i - 1].distance(p[i + 1]).max(1.0);
+                while let Some(i) = (1..points.len() - 1).find(|&i| off_line(&points, i) <= 1.0) {
                     points.remove(i);
                 }
                 points
@@ -1100,7 +1108,7 @@ mod tests {
         assert!(game.has_key && game.key.is_none());
         let gate = game.lab.gate;
         game.theseus.x = gate.x + 8.0;
-        game.theseus.y = gate.y - THESEUS.h - 10.0;
+        game.theseus.y = gate.y - THESEUS.h - 4.0;
         let down = Input { dir: Vec2::new(0.0, 1.0), ..Input::default() };
         for _ in 0..120 {
             game.frame(&down, DT, &mut mixer);
