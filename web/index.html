@@ -30,22 +30,26 @@
 <!-- tools/web.py fills in the three {{marks}} of this page: the icon above, and here the
      game (base64 of the wasm) and the script wasm-bindgen writes to start it. -->
 <script type="application/octet-stream" id="game">{{game}}</script>
-<script>{{loader}}</script>
-<script type="module">
+<script>
   // A browser keeps sound off until the player has touched the page. Remember
   // what the game opens to play through, and start it at the first touch or key.
-  const players = [];
-  const Player = window.AudioContext || window.webkitAudioContext;
-  if (Player) {
-    window.AudioContext = window.webkitAudioContext = class extends Player {
-      constructor(...options) { super(...options); players.push(this); }
-    };
+  // This comes before the script below, which takes AudioContext as it finds it.
+  {
+    const players = [];
+    const Player = window.AudioContext || window.webkitAudioContext;
+    if (Player) {
+      window.AudioContext = window.webkitAudioContext = class extends Player {
+        constructor(...options) { super(...options); players.push(this); }
+      };
+    }
+    const wake = () => players.forEach(p => { if (p.state === 'suspended') p.resume(); });
+    for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+      window.addEventListener(event, wake, { capture: true, passive: true });
+    }
   }
-  const wake = () => players.forEach(p => { if (p.state === 'suspended') p.resume(); });
-  for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
-    window.addEventListener(event, wake, { capture: true, passive: true });
-  }
-
+</script>
+<script>{{loader}}</script>
+<script type="module">
   // No menu on a long press, and no zooming with two fingers (Safari).
   for (const event of ['contextmenu', 'gesturestart', 'dblclick']) {
     window.addEventListener(event, e => e.preventDefault());
